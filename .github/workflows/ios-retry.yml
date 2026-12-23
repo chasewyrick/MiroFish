@@ -1,0 +1,42 @@
+name: Retry iOS build if no macOS runner was acquired
+
+# GitHub-hosted macOS runners are intermittently capacity constrained: a job can
+# wait 15 minutes without ever being assigned a machine and then be cancelled
+# with zero executed steps. Such runs are safe to retry automatically. Real
+# build failures (jobs with executed steps or conclusion "failure") are never
+# retried here.
+
+on:
+  workflow_run:
+    workflows: ["Build iOS App (unsigned IPA)"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry-if-not-started:
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.conclusion != 'skipped' &&
+      github.event.workflow_run.run_attempt < 8
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-run when every job was cancelled before starting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          jobs_json=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100")
+          total=$(echo "$jobs_json" | jq '.jobs | length')
+          not_started=$(echo "$jobs_json" | jq '[.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0)] | length')
+          echo "jobs=$total cancelled_without_starting=$not_started"
+          if [ "$total" -gt 0 ] && [ "$total" = "$not_started" ]; then
+            echo "No macOS runner was acquired. Retrying failed jobs (attempt $((GITHUB_RUN_ATTEMPT + 1)) of the workflow run)..."
+            gh run rerun "$RUN_ID" --failed
+          else
+            echo "Not an infrastructure-only cancellation; not retrying."
+          fi
