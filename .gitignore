@@ -58,3 +58,28 @@ backend/uploads/
 
 # Docker 数据
 data/
+# ---------------------------------------------------------------------------
+# Desktop (Electron) app
+# ---------------------------------------------------------------------------
+# desktop/build holds app icons needed to package the app; re-include it even
+# though the generic build/ rule above ignores build directories.
+!desktop/build/
+!desktop/build/**
+desktop/dist/
+desktop/.cache/
+desktop/resources/backend/
+desktop/resources/backend-runtime/
+
+# ---------------------------------------------------------------------------
+# iOS (Capacitor) app
+# ---------------------------------------------------------------------------
+ios/App/Pods/
+ios/App/App/public/
+ios/App/build/
+ios/App/DerivedData/
+ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/App.xcworkspace/xcuserdata/
+*.ipa
+*.dSYM.zip
+*.xcuserstate

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MiroFish Settings</title>
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="brand">
+          <div class="brand-mark">M</div>
+          <div>
+            <div class="brand-name">MiroFish</div>
+            <div class="brand-sub">Desktop Settings</div>
+          </div>
+        </div>
+        <div class="version" id="version-label"></div>
+      </header>
+
+      <main class="content">
+        <div class="intro" id="intro">
+          <h1 id="intro-title">Connect MiroFish to your AI providers</h1>
+          <p id="intro-text">
+            MiroFish uses a large language model to build its knowledge graph, configure
+            simulations and write prediction reports, and Zep Cloud as its long-term
+            graph memory. Your keys are stored only on this computer.
+          </p>
+        </div>
+
+        <div class="alert alert-error" id="error-box" hidden></div>
+
+        <form id="settings-form" novalidate autocomplete="off">
+          <section class="card">
+            <div class="card-head">
+              <h2>LLM API</h2>
+              <span class="pill">Required</span>
+            </div>
+            <p class="card-desc">
+              Any OpenAI-compatible chat completions API works. The defaults use Alibaba
+              Cloud's Bailian (DashScope) with <code>qwen-plus</code>.
+            </p>
+
+            <div class="field">
+              <label for="LLM_API_KEY">API Key</label>
+              <div class="input-row">
+                <input id="LLM_API_KEY" name="LLM_API_KEY" type="password" placeholder="sk-..." spellcheck="false" autocomplete="off" />
+                <button type="button" class="ghost toggle-visibility" data-target="LLM_API_KEY" aria-label="Show or hide API key">Show</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="LLM_BASE_URL">Base URL</label>
+              <input id="LLM_BASE_URL" name="LLM_BASE_URL" type="url" spellcheck="false" autocomplete="off" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
+            </div>
+
+            <div class="field">
+              <label for="LLM_MODEL_NAME">Model name</label>
+              <input id="LLM_MODEL_NAME" name="LLM_MODEL_NAME" type="text" spellcheck="false" autocomplete="off" placeholder="qwen-plus" />
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Zep Cloud</h2>
+              <span class="pill">Required</span>
+            </div>
+            <p class="card-desc">
+              Zep Cloud powers the GraphRAG memory used during graph building, simulation
+              and report generation. The free tier is enough to get started.
+              <a href="#" id="zep-link">Get a free API key at app.getzep.com</a>
+            </p>
+
+            <div class="field">
+              <label for="ZEP_API_KEY">API Key</label>
+              <div class="input-row">
+                <input id="ZEP_API_KEY" name="ZEP_API_KEY" type="password" placeholder="z_..." spellcheck="false" autocomplete="off" />
+                <button type="button" class="ghost toggle-visibility" data-target="ZEP_API_KEY" aria-label="Show or hide API key">Show</button>
+              </div>
+            </div>
+          </section>
+
+          <details class="card details">
+            <summary>
+              <span class="summary-title">Advanced: faster profile LLM (optional)</span>
+              <span class="summary-hint">Speeds up agent persona generation</span>
+            </summary>
+            <div class="details-body">
+              <p class="card-desc">
+                If set, agent profiles are generated with this second, faster model instead
+                of the main LLM.
+              </p>
+              <div class="field">
+                <label for="LLM_BOOST_API_KEY">Boost API Key</label>
+                <input id="LLM_BOOST_API_KEY" name="LLM_BOOST_API_KEY" type="password" spellcheck="false" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="LLM_BOOST_BASE_URL">Boost Base URL</label>
+                <input id="LLM_BOOST_BASE_URL" name="LLM_BOOST_BASE_URL" type="url" spellcheck="false" autocomplete="off" placeholder="https://..." />
+              </div>
+              <div class="field">
+                <label for="LLM_BOOST_MODEL_NAME">Boost model name</label>
+                <input id="LLM_BOOST_MODEL_NAME" name="LLM_BOOST_MODEL_NAME" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. qwen-turbo" />
+              </div>
+            </div>
+          </details>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Mobile access (iOS app)</h2>
+              <span class="pill pill-muted">Optional</span>
+            </div>
+            <p class="card-desc">
+              Let the MiroFish iOS app on the same Wi-Fi connect to this computer. While
+              MiroFish is running, the backend will also listen on port 5001 on your local
+              network. Only enable this on networks you trust.
+            </p>
+            <label class="checkbox-row" for="MIROFISH_LAN_MODE">
+              <input type="checkbox" id="MIROFISH_LAN_MODE" name="MIROFISH_LAN_MODE" value="1" />
+              <span>Allow connections from my local network</span>
+            </label>
+            <div class="lan-box" id="lan-box">
+              <div class="lan-title">Server URL for the iOS app (same Wi-Fi):</div>
+              <div class="lan-urls" id="lan-urls"></div>
+              <div class="lan-hint">Enable the checkbox and save, then enter this address in the MiroFish iOS app. Windows may ask you to allow Python through the firewall the first time.</div>
+            </div>
+          </section>
+
+          <section class="meta">
+            <div class="meta-row">
+              <span class="meta-label">Configuration file</span>
+              <span class="meta-value" id="env-path">—</span>
+              <button type="button" class="link-btn" id="open-env">Show</button>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Local data folder</span>
+              <span class="meta-value" id="data-path">—</span>
+              <button type="button" class="link-btn" id="open-data">Open</button>
+            </div>
+          </section>
+
+          <div class="actions">
+            <button type="button" class="secondary" id="cancel-btn">Cancel</button>
+            <button type="submit" class="primary" id="save-btn">Save &amp; Start MiroFish</button>
+          </div>
+          <p class="save-hint" id="save-hint">The local backend starts automatically after saving. First start can take a few seconds.</p>
+        </form>
+      </main>
+    </div>
+    <script src="settings.js"></script>
+  </body>
+</html>

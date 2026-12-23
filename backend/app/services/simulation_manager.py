@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 
+from .. import paths
 from ..config import Config
 from ..utils.logger import get_logger
 from .zep_entity_reader import ZepEntityReader, FilteredEntities
@@ -122,11 +123,8 @@ class SimulationManager:
     4. 准备预设脚本所需的所有文件
     """
     
-    # 模拟数据存储目录
-    SIMULATION_DATA_DIR = os.path.join(
-        os.path.dirname(__file__), 
-        '../../uploads/simulations'
-    )
+    # 模拟数据存储目录（可由 MIROFISH_DATA_DIR 重定向，见 app/paths.py）
+    SIMULATION_DATA_DIR = paths.SIMULATIONS_DIR
     
     def __init__(self):
         # 确保目录存在

@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 
 from zep_cloud.client import Zep
 
+from .. import paths
 from ..config import Config
 from ..utils.logger import get_logger
 from ..utils.llm_client import LLMClient
@@ -1507,11 +1508,8 @@ class ZepToolsService:
         import os
         import csv
         
-        # 构建人设文件路径
-        sim_dir = os.path.join(
-            os.path.dirname(__file__), 
-            f'../../uploads/simulations/{simulation_id}'
-        )
+        # 构建人设文件路径（可由 MIROFISH_DATA_DIR 重定向，见 app/paths.py）
+        sim_dir = paths.simulation_dir(simulation_id)
         
         profiles = []
         

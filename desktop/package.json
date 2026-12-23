@@ -1,0 +1,105 @@
+{
+  "name": "mirofish-desktop",
+  "productName": "MiroFish",
+  "version": "0.1.0",
+  "description": "MiroFish desktop app - swarm intelligence prediction engine",
+  "main": "electron/main.cjs",
+  "private": true,
+  "author": "MiroFish",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build:web": "node scripts/build-web.mjs",
+    "prepare:backend": "node scripts/prepare-backend.mjs",
+    "prepare:runtime": "node scripts/prepare-runtime.mjs",
+    "prepack:app": "node scripts/build-web.mjs && node scripts/prepare-backend.mjs && node scripts/prepare-runtime.mjs",
+    "pack": "npm run prepack:app && electron-builder --dir",
+    "dist": "npm run prepack:app && electron-builder --win nsis portable",
+    "dist:mac": "npm run build:web && node scripts/prepare-backend.mjs && electron-builder --mac dmg zip",
+    "dist:linux": "npm run build:web && node scripts/prepare-backend.mjs && electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.mirofish.desktop",
+    "productName": "MiroFish",
+    "copyright": "Copyright © 2026 MiroFish",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/backend",
+        "to": "backend"
+      },
+      {
+        "from": "resources/backend-runtime",
+        "to": "backend-runtime"
+      },
+      {
+        "from": "../frontend/dist",
+        "to": "frontend"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "${productName}-${version}-${arch}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MiroFish",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "${productName}-${version}-setup.${ext}"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "extendInfo": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Utility"
+    }
+  }
+}

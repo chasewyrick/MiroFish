@@ -1,0 +1,14 @@
+# MiroFish - Multi-agent simulation engine (OASIS + CAMEL)
+# ======================================================
+# Optional and very large (PyTorch and friends, several GB). Needed only to
+# actually RUN Twitter/Reddit simulations; the core API works without it.
+#
+# Local development (recommended): install everything from requirements.txt
+#   cd backend && uv sync
+# Desktop app bundled runtime (Windows):
+#   powershell -ExecutionPolicy Bypass -File desktop\scripts\install-sim-engine.ps1
+#
+# Keep versions in sync with requirements.txt / pyproject.toml.
+
+camel-oasis==0.2.5
+camel-ai==0.2.78

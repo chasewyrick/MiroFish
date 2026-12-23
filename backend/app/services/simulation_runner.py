@@ -18,6 +18,7 @@ from datetime import datetime
 from enum import Enum
 from queue import Queue
 
+from .. import paths
 from ..config import Config
 from ..utils.logger import get_logger
 from .zep_graph_memory_updater import ZepGraphMemoryManager
@@ -203,17 +204,11 @@ class SimulationRunner:
     4. 支持暂停/停止/恢复操作
     """
     
-    # 运行状态存储目录
-    RUN_STATE_DIR = os.path.join(
-        os.path.dirname(__file__),
-        '../../uploads/simulations'
-    )
+    # 运行状态存储目录（可由 MIROFISH_DATA_DIR 重定向，见 app/paths.py）
+    RUN_STATE_DIR = paths.SIMULATIONS_DIR
     
     # 脚本目录
-    SCRIPTS_DIR = os.path.join(
-        os.path.dirname(__file__),
-        '../../scripts'
-    )
+    SCRIPTS_DIR = paths.SCRIPTS_DIR
     
     # 内存中的运行状态
     _run_states: Dict[str, SimulationRunState] = {}

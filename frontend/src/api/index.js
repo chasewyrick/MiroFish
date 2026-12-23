@@ -1,8 +1,11 @@
 import axios from 'axios'
+import { getApiBase } from '../utils/native'
 
 // 创建axios实例
+// API 地址解析顺序见 utils/native.js：
+//   用户在 iOS 应用里保存的服务器地址 > VITE_API_BASE_URL > 开发服务器(:5001) > 同源（桌面应用）
 const service = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001',
+  baseURL: getApiBase(),
   timeout: 300000, // 5分钟超时（本体生成可能需要较长时间）
   headers: {
     'Content-Type': 'application/json'

@@ -176,6 +176,19 @@ docker compose up -d
 
 > 在 `docker-compose.yml` 中已通过注释提供加速镜像地址，可按需替换
 
+## 🖥️ PC 应用 & 📱 iOS 应用（英文界面）
+
+MiroFish 同时提供**桌面应用**（基于 Electron，Windows 打包，macOS/Linux 共用同一套代码）和 **iOS 应用**（基于 Capacitor，iOS 16+），界面为英文。
+
+- **桌面应用**（`desktop/`）：独立窗口，内置构建好的前端并自动启动 Python 后端；Windows 安装包已内置独立 Python 运行环境，无需另外安装 Python 或 Node.js。在设置窗口中填写 API Key 即可使用（保存在 `%APPDATA%\MiroFish`）。
+  - 快速构建（Windows）：`cd desktop && npm install && npm run dist` → 生成 `desktop/dist/MiroFish-0.1.0-setup.exe` 与 `MiroFish-0.1.0-portable.exe`。
+  - 开发运行：`cd desktop && npm install && npm start`（后端环境准备见文档）。
+- **iOS 应用**（`ios/`）：iPhone/iPad 客户端，连接 MiroFish 后端使用。在桌面应用设置中开启 **Mobile access（移动访问）**（或自行部署后端），然后在 iOS 应用首次启动界面输入显示的 `http://<电脑局域网IP>:5001`。
+  - 在 macOS 上构建：`npm run ios:sync` 后执行 `npx cap open ios`（Xcode）。
+  - 没有 Mac？GitHub Actions 工作流 **Build iOS App (unsigned IPA)** 可生成未签名的 `MiroFish-unsigned.ipa`。
+
+详细文档：[docs/DESKTOP.md](./docs/DESKTOP.md) · [docs/IOS.md](./docs/IOS.md)
+
 ## 📬 更多交流
 
 <div align="center">

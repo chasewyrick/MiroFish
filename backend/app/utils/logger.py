@@ -9,6 +9,8 @@ import logging
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
 
+from .. import paths
+
 
 def _ensure_utf8_stdout():
     """
@@ -23,8 +25,8 @@ def _ensure_utf8_stdout():
             sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
 
-# 日志目录
-LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'logs')
+# 日志目录（桌面应用下由 MIROFISH_DATA_DIR 重定向到用户数据目录）
+LOG_DIR = paths.LOGS_DIR
 
 
 def setup_logger(name: str = 'mirofish', level: int = logging.DEBUG) -> logging.Logger:

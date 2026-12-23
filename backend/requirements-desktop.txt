@@ -1,0 +1,32 @@
+# MiroFish Backend - Core runtime dependencies
+# ===========================================
+# These packages are everything the Flask API needs to start, manage
+# projects/graphs/simulations, generate profiles, talk to Zep Cloud and
+# generate reports.
+#
+# They are bundled inside the MiroFish desktop app so the app works on a
+# machine without a separate Python installation.
+#
+# The heavy multi-agent simulation engine (OASIS + CAMEL, which pulls in
+# PyTorch and friends, several GB) is listed separately in
+# requirements-simulation.txt. The simulator subprocess needs it; the core
+# API does not.
+
+flask>=3.0.0
+flask-cors>=6.0.0
+
+# LLM SDK (OpenAI-compatible endpoints)
+openai>=1.0.0
+
+# Zep Cloud (graph memory)
+zep-cloud==3.13.0
+
+# PDF parsing (1.x is plenty for the backend and much smaller than 2.x, which
+# drags in layout/OCR packages and adds ~150 MB to the bundled desktop runtime)
+PyMuPDF>=1.24.0,<2.0.0
+charset-normalizer>=3.0.0
+chardet>=5.0.0
+
+# Config / models
+python-dotenv>=1.0.0
+pydantic>=2.0.0

@@ -176,6 +176,28 @@ Reads `.env` from root directory by default, maps ports `3000 (frontend) / 5001 
 
 > Mirror address for faster pulling is provided as comments in `docker-compose.yml`, replace if needed.
 
+## 🖥️ PC App & 📱 iOS App (English UI)
+
+MiroFish is also available as a **desktop app** (Electron for Windows, with macOS/Linux
+support via the same code base) and an **iOS app** (Capacitor, iOS 16+). The interface is in
+English.
+
+- **Desktop app** (`desktop/`): native window that bundles the built web UI and starts the
+  Python backend for you. On Windows it ships with a self-contained Python runtime, so no
+  Python or Node.js installation is needed. API keys are entered in a settings window and
+  stored under `%APPDATA%\MiroFish`.
+  - Quick start (Windows build): `cd desktop && npm install && npm run dist` →
+    `desktop/dist/MiroFish-0.1.0-setup.exe` and `MiroFish-0.1.0-portable.exe`.
+  - Development: `cd desktop && npm install && npm start` (see the doc for backend setup).
+- **iOS app** (`ios/`): an iPhone/iPad client that connects to a MiroFish backend. Turn on
+  **Settings → Mobile access** in the desktop app (or run any MiroFish server), then enter
+  the shown `http://<your-computer-ip>:5001` address on the first screen of the iOS app.
+  - Build on macOS: `npm run ios:sync` then `npx cap open ios` (Xcode).
+  - No Mac? The **Build iOS App (unsigned IPA)** GitHub Actions workflow produces an
+    unsigned `MiroFish-unsigned.ipa`.
+
+Full guides: [docs/DESKTOP.md](./docs/DESKTOP.md) · [docs/IOS.md](./docs/IOS.md)
+
 ## 📬 Join the Conversation
 
 <div align="center">

@@ -6,14 +6,20 @@
 import os
 from dotenv import load_dotenv
 
-# 加载项目根目录的 .env 文件
-# 路径: MiroFish/.env (相对于 backend/app/config.py)
+from . import paths
+
+# 加载 .env 文件：
+# 1. 桌面应用通过 MIROFISH_ENV_FILE 指定用户数据目录里的 .env
+# 2. 否则使用项目根目录的 .env (路径: MiroFish/.env，相对于 backend/app/config.py)
+# 3. 都没有时尝试从当前环境加载（用于生产环境 / Docker）
+configured_env_file = os.environ.get('MIROFISH_ENV_FILE', '').strip()
 project_root_env = os.path.join(os.path.dirname(__file__), '../../.env')
 
-if os.path.exists(project_root_env):
+if configured_env_file and os.path.exists(configured_env_file):
+    load_dotenv(configured_env_file, override=True)
+elif os.path.exists(project_root_env):
     load_dotenv(project_root_env, override=True)
 else:
-    # 如果根目录没有 .env，尝试加载环境变量（用于生产环境）
     load_dotenv(override=True)
 
 
@@ -35,9 +41,9 @@ class Config:
     # Zep配置
     ZEP_API_KEY = os.environ.get('ZEP_API_KEY')
     
-    # 文件上传配置
+    # 文件上传配置（数据目录可用 MIROFISH_DATA_DIR 重定向，见 app/paths.py）
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50MB
-    UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), '../uploads')
+    UPLOAD_FOLDER = paths.UPLOADS_DIR
     ALLOWED_EXTENSIONS = {'pdf', 'md', 'txt', 'markdown'}
     
     # 文本处理配置
@@ -46,7 +52,10 @@ class Config:
     
     # OASIS模拟配置
     OASIS_DEFAULT_MAX_ROUNDS = int(os.environ.get('OASIS_DEFAULT_MAX_ROUNDS', '10'))
-    OASIS_SIMULATION_DATA_DIR = os.path.join(os.path.dirname(__file__), '../uploads/simulations')
+    OASIS_SIMULATION_DATA_DIR = paths.SIMULATIONS_DIR
+
+    # 桌面应用：由 Flask 直接托管构建好的前端（frontend/dist），同源访问，无需 CORS
+    FRONTEND_DIST_DIR = os.environ.get('MIROFISH_FRONTEND_DIR', '').strip() or None
     
     # OASIS平台可用动作配置
     OASIS_TWITTER_ACTIONS = [

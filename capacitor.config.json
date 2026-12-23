@@ -1,0 +1,15 @@
+{
+  "appId": "com.mirofish.app",
+  "appName": "MiroFish",
+  "webDir": "frontend/dist",
+  "server": {
+    "cleartext": true,
+    "iosScheme": "capacitor"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false,
+    "backgroundColor": "#ffffff",
+    "scrollEnabled": true
+  }
+}
