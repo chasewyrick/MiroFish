@@ -198,6 +198,15 @@ automatically (up to 10 attempts). Real build failures are never retried.
 4. Tap the round **server** button (bottom-right) at any time to change the server or
    reconnect.
 
+### Ask & Predict (no file needed)
+
+The same UI includes the **Ask AI · Predict** page: tap it in the app's top bar, type any
+question (or tap an example chip) and tap **Predict with live data**. The PC backend
+searches the live web, reads the top articles with the local AI model and returns a
+structured forecast with scenario probabilities, actors, timeline, signals and sources.
+No document upload is required. See [ASK_AND_PREDICT.md](./ASK_AND_PREDICT.md). The iOS app
+bundles the web UI, so a new TestFlight/sideload build is needed after frontend changes.
+
 ### Automatic server discovery
 
 On first launch the iOS app no longer requires you to type an address: it probes its known

@@ -4,6 +4,9 @@
     <nav class="navbar">
       <div class="nav-brand">MIROFISH</div>
       <div class="nav-links">
+        <router-link to="/predict" class="ask-link">
+          Ask AI · Predict <span class="arrow">→</span>
+        </router-link>
         <a href="https://github.com/666ghj/MiroFish" target="_blank" class="github-link">
           Visit our GitHub page <span class="arrow">↗</span>
         </a>
@@ -20,7 +23,7 @@
           </div>
           
           <h1 class="main-title">
-            Upload any report<br>
+            Ask any question<br>
             <span class="gradient-text">Rehearse the Future</span>
           </h1>
           
@@ -31,6 +34,13 @@
             <p class="slogan-text">
               Rehearse the future among swarms of agents — win decisions after countless simulations<span class="blinking-cursor">_</span>
             </p>
+          </div>
+
+          <div class="hero-cta-row">
+            <router-link to="/predict" class="hero-cta">
+              Ask a question — get a live forecast <span class="arrow">→</span>
+            </router-link>
+            <span class="hero-cta-note">No document needed · searches the live web</span>
           </div>
            
           <div class="decoration-square"></div>
@@ -58,7 +68,8 @@
           
           <h2 class="section-title">Ready</h2>
           <p class="section-desc">
-            Prediction engine standing by. Upload unstructured data to initialize a simulation sequence.
+            Prediction engine standing by. Type a question on the Ask &amp; Predict page for a live-web
+            forecast (no file needed), or upload seed documents below for a full multi-agent simulation.
           </p>
           
           <!-- 数据指标卡片 -->
@@ -371,6 +382,57 @@ const startSimulation = () => {
 
 .arrow {
   font-family: sans-serif;
+}
+
+/* Ask & Predict links */
+.ask-link {
+  color: var(--orange);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-right: 22px;
+  border: 1px solid var(--orange);
+  padding: 6px 12px;
+  border-radius: 4px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ask-link:hover {
+  background: var(--orange);
+  color: #fff;
+}
+
+.hero-cta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--orange);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 13px 20px;
+  border-radius: 6px;
+  transition: opacity 0.15s;
+}
+
+.hero-cta:hover {
+  opacity: 0.88;
+}
+
+.hero-cta-note {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #999;
 }
 
 /* 主要内容区 */

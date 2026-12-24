@@ -198,6 +198,29 @@ English.
 
 Full guides: [docs/DESKTOP.md](./docs/DESKTOP.md) · [docs/IOS.md](./docs/IOS.md)
 
+## 🔮 Ask & Predict — type a question, no file needed
+
+MiroFish can now predict from a plain typed question, with **no document or file upload
+required**. Click **Ask AI · Predict** on the home page, type a question (or pick one of
+the example chips), and the app:
+
+1. searches the **live web** for the newest reporting (DuckDuckGo via `ddgs`),
+2. downloads and extracts the top articles (`trafilatura`),
+3. asks its **local AI model** (Ollama + Qwen2.5 3B, or any OpenAI-compatible API) for a
+   structured forecast,
+4. shows the result with scenarios & probabilities, key factors, actors, timeline, signals
+   to watch and clickable sources.
+
+Example questions:
+
+- *Will the US-brokered Christmas ceasefire between Ukraine and Russia hold through New Year?*
+- *How will the major winter storm affect holiday travel, and what will airlines do next?*
+- *What happens next after the latest AI chip export decision?*
+- *Will oil prices rise or fall over the next month, and what will drive the move?*
+
+See **[docs/ASK_AND_PREDICT.md](./docs/ASK_AND_PREDICT.md)** for the full guide, examples and
+API reference.
+
 ## 📬 Join the Conversation
 
 <div align="center">

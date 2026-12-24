@@ -189,6 +189,24 @@ MiroFish 同时提供**桌面应用**（基于 Electron，Windows 打包，macOS
 
 详细文档：[docs/DESKTOP.md](./docs/DESKTOP.md) · [docs/IOS.md](./docs/IOS.md)
 
+## 🔮 Ask & Predict（直接输入问题，无需上传文件）
+
+MiroFish 支持直接用一句话提问来做预测，**不需要上传任何文件或文档**。在首页点击 **Ask AI · Predict**，输入问题（或点击示例问题），应用会：
+
+1. 联网搜索最新报道（基于开源项目 `ddgs` 的 DuckDuckGo 新闻搜索）；
+2. 下载并用 `trafilatura` 提取文章正文；
+3. 调用本地 AI 模型（Ollama + Qwen2.5 3B，或任意 OpenAI 兼容接口）生成结构化预测；
+4. 展示：最可能结果、情景及概率、关键因素、各方行动、时间线、观察指标以及可点击的实时来源。
+
+示例问题：
+
+- *Christmas ceasefire 能否持续到新年？俄乌局势未来两周如何演变？*
+- *冬季风暴将如何影响假期出行？航空公司和旅客会如何应对？*
+- *最新的 AI 芯片出口决定之后会发生什么？*
+- *未来一个月油价会上涨还是下跌？驱动因素是什么？*
+
+完整说明、更多示例和 API 用法见 **[docs/ASK_AND_PREDICT.md](./docs/ASK_AND_PREDICT.md)**。
+
 ## 📬 更多交流
 
 <div align="center">
