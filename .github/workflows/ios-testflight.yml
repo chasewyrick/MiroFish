@@ -19,10 +19,12 @@ concurrency:
 jobs:
   testflight-upload:
     # Xcode 26 / iOS 26 SDK is required for App Store Connect uploads, which
-    # means a macOS 26 runner. GitHub's hosted macOS capacity is flaky; the
-    # "Retry iOS build if no macOS runner was acquired" workflow re-runs this
-    # job automatically when it is cancelled before a runner is assigned.
-    runs-on: macos-26
+    # means a macOS 26 runner. GitHub's ARM64 macOS pool is heavily capacity
+    # constrained, so use the Intel macOS 26 pool (standard runner, same
+    # Xcode 26 toolchain). The "Retry iOS builds if no macOS runner was
+    # acquired" workflow re-runs this job automatically if it is cancelled
+    # before a runner is assigned.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
       HAS_APPLE_KEY: ${{ secrets.APPLE_API_KEY_P8 != '' }}
