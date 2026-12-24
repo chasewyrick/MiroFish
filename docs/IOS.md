@@ -152,6 +152,33 @@ with code signing disabled, packages `MiroFish-unsigned.ipa` and uploads it as t
 `mirofish-ios-unsigned-ipa` artifact (plus `xcodebuild.log` if the build fails). Download
 the artifact and sign it with your preferred sideloading tool to install it on an iPhone.
 
+### Push to TestFlight (signed, via GitHub Actions)
+
+The workflow **Upload MiroFish to TestFlight** (`.github/workflows/ios-testflight.yml`)
+archives with Xcode automatic signing through an App Store Connect API key
+(`-allowProvisioningUpdates`), exports an App Store IPA and uploads it with `xcrun altool`.
+
+Setup already in place for `chasewyrick/MiroFish`:
+
+| Item | Value |
+| --- | --- |
+| Bundle ID | `com.chasewyrick.mirofish` (registered in the Apple Developer account) |
+| App Store Connect app | **MiroFish: Predict Anything** (app ID `6851665174`, SKU `mirofish-ios-001`) — the plain name "MiroFish" was already taken on the App Store; the home-screen name stays **MiroFish** |
+| Repository secrets | `APPLE_API_KEY_P8`, `APPLE_KEY_ID`, `APPLE_ISSUER_ID`, `APPLE_TEAM_ID` |
+| Runner | `macos-26` (Xcode 26 / iOS 26 SDK, required for App Store Connect uploads) |
+| Build number | UTC epoch seconds, passed as `CURRENT_PROJECT_VERSION` |
+| Internal testing group | **MiroFish Testers** (`chasewyrick@icloud.com` added; the build is attached to it) |
+
+Run it from *Actions → Upload MiroFish to TestFlight → Run workflow* (optionally set a
+marketing version, default `1.0`). After `altool` reports `UPLOAD SUCCEEDED`, the build shows
+up under TestFlight in App Store Connect and goes `PROCESSING → VALID` in a minute or two.
+Internal testers install it from the TestFlight app (no Beta App Review needed for internal
+testing).
+
+If GitHub cancels the job after ~15 minutes with zero steps, the macOS runner queue was
+empty — the **Retry iOS builds if no macOS runner was acquired** workflow re-runs it
+automatically (up to 10 attempts). Real build failures are never retried.
+
 ---
 
 ## 5. Using the iOS app
