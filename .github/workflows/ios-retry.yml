@@ -1,4 +1,4 @@
-name: Retry iOS build if no macOS runner was acquired
+name: Retry iOS builds if no macOS runner was acquired
 
 # GitHub-hosted macOS runners are intermittently capacity constrained: a job can
 # wait 15 minutes without ever being assigned a machine and then be cancelled
@@ -8,7 +8,9 @@ name: Retry iOS build if no macOS runner was acquired
 
 on:
   workflow_run:
-    workflows: ["Build iOS App (unsigned IPA)"]
+    workflows:
+      - "Build iOS App (unsigned IPA)"
+      - "Upload MiroFish to TestFlight"
     types: [completed]
 
 permissions:
@@ -20,7 +22,7 @@ jobs:
     if: >-
       github.event.workflow_run.conclusion != 'success' &&
       github.event.workflow_run.conclusion != 'skipped' &&
-      github.event.workflow_run.run_attempt < 8
+      github.event.workflow_run.run_attempt < 10
     runs-on: ubuntu-latest
     steps:
       - name: Re-run when every job was cancelled before starting

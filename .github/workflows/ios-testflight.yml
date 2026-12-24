@@ -1,0 +1,219 @@
+name: Upload MiroFish to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: "Marketing version (CFBundleShortVersionString)"
+        required: false
+        default: "1.0"
+
+permissions:
+  contents: read
+
+# Never run two TestFlight uploads at once; queue them instead of cancelling.
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight-upload:
+    # Xcode 26 / iOS 26 SDK is required for App Store Connect uploads, which
+    # means a macOS 26 runner. GitHub's hosted macOS capacity is flaky; the
+    # "Retry iOS build if no macOS runner was acquired" workflow re-runs this
+    # job automatically when it is cancelled before a runner is assigned.
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      HAS_APPLE_KEY: ${{ secrets.APPLE_API_KEY_P8 != '' }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+      APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      MARKETING_VERSION: ${{ inputs.marketing_version || '1.0' }}
+      BUNDLE_ID: com.mirofish.app
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: 'latest-stable'
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Require Apple credentials
+        if: env.HAS_APPLE_KEY != 'true'
+        run: |
+          echo "::error::Apple App Store Connect secrets are not configured. Add APPLE_API_KEY_P8, APPLE_ISSUER_ID, APPLE_KEY_ID and APPLE_TEAM_ID to the repository secrets."
+          exit 1
+
+      - name: Write App Store Connect API key
+        run: |
+          set -euo pipefail
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${APPLE_KEY_ID}.p8"
+          printf '%s' "$APPLE_API_KEY_P8" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          cp "$KEY_PATH" "$HOME/.appstoreconnect/private_keys/AuthKey_${APPLE_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Preflight - bundle ID and App Store Connect app record
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/ascvenv"
+          "$RUNNER_TEMP/ascvenv/bin/pip" install --quiet --upgrade pip pyjwt cryptography
+          "$RUNNER_TEMP/ascvenv/bin/python" - <<'PY'
+          import json, os, time, urllib.error, urllib.parse, urllib.request
+          import jwt
+
+          key_path = os.environ["ASC_KEY_PATH"]
+          private_key = open(key_path, "r", encoding="utf-8").read()
+          now = int(time.time())
+          token = jwt.encode(
+              {"iss": os.environ["APPLE_ISSUER_ID"], "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"},
+              private_key, algorithm="ES256", headers={"kid": os.environ["APPLE_KEY_ID"], "typ": "JWT"},
+          )
+
+          def call(method, path, payload=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              req = urllib.request.Request(
+                  "https://api.appstoreconnect.apple.com/v1/" + path, data=data, method=method,
+                  headers={"Authorization": "Bearer " + token, "Accept": "application/json", "Content-Type": "application/json"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      raw = r.read().decode()
+                      return r.status, (json.loads(raw) if raw else {})
+              except urllib.error.HTTPError as e:
+                  raw = e.read().decode(errors="replace")
+                  try:
+                      return e.code, json.loads(raw)
+                  except Exception:
+                      return e.code, {"raw": raw[:500]}
+
+          bundle_id = os.environ["BUNDLE_ID"]
+          st, bundles = call("GET", "bundleIds?" + urllib.parse.urlencode({"filter[identifier]": bundle_id}))
+          found = isinstance(bundles, dict) and isinstance(bundles.get("data"), list) and len(bundles["data"]) > 0
+          print("Bundle ID lookup:", st, "found:", found)
+          if st == 401:
+              raise SystemExit("App Store Connect rejected the API key (401). Check APPLE_ISSUER_ID / APPLE_KEY_ID / APPLE_API_KEY_P8.")
+          if not found:
+              print("Registering bundle ID", bundle_id)
+              st2, created = call("POST", "bundleIds", {"data": {"type": "bundleIds", "attributes": {
+                  "identifier": bundle_id, "name": "MiroFish", "platform": "IOS"}}})
+              print("Bundle ID register:", st2)
+              if st2 not in (200, 201):
+                  print("Bundle ID register response:", str(created)[:500])
+                  if st2 == 409:
+                      print("Already registered (conflict) - continuing")
+
+          st_a, apps = call("GET", "apps?" + urllib.parse.urlencode({"filter[bundleId]": bundle_id, "limit": 10}))
+          app_list = apps.get("data", []) if isinstance(apps, dict) and isinstance(apps.get("data"), list) else []
+          print("App record lookup:", st_a, "found:", len(app_list))
+          if st_a == 401:
+              raise SystemExit("App Store Connect rejected the API key when listing apps (401).")
+          if not app_list:
+              print("::error::No App Store Connect app record exists for bundle ID " + bundle_id + ". Create it once at appstoreconnect.apple.com -> Apps -> + -> New App (iOS, name MiroFish, bundle ID " + bundle_id + ", any unique SKU), then re-run this workflow.")
+              raise SystemExit(1)
+          a = app_list[0]
+          attrs = a.get("attributes") or {}
+          print("App record:", attrs.get("name"), "| bundleId:", attrs.get("bundleId"), "| sku:", attrs.get("sku"), "| id:", a.get("id"))
+          PY
+
+      - name: Build frontend and sync Capacitor iOS project
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --prefix frontend
+          npm run build --prefix frontend
+          npx cap sync ios
+
+      - name: Archive, export App Store build and upload to TestFlight
+        run: |
+          set -euo pipefail
+          BUILD_NUMBER="$(date -u +%s)"
+          echo "TestFlight build number: $BUILD_NUMBER (marketing version $MARKETING_VERSION)"
+          echo "Xcode: $(xcodebuild -version | tr '\n' ' ')"
+          rm -rf build
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/MiroFish.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$APPLE_KEY_ID" \
+            -authenticationKeyIssuerID "$APPLE_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            MARKETING_VERSION="$MARKETING_VERSION"
+          cat > build/ExportOptions-TestFlight.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>compileBitcode</key>
+            <false/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+          if ! xcodebuild -exportArchive \
+            -archivePath build/MiroFish.xcarchive \
+            -exportPath build/export-testflight \
+            -exportOptionsPlist build/ExportOptions-TestFlight.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$APPLE_KEY_ID" \
+            -authenticationKeyIssuerID "$APPLE_ISSUER_ID"; then
+            echo "app-store-connect export failed; retrying with legacy app-store method"
+            sed -i '' 's#<string>app-store-connect</string>#<string>app-store</string>#' build/ExportOptions-TestFlight.plist
+            rm -rf build/export-testflight
+            xcodebuild -exportArchive \
+              -archivePath build/MiroFish.xcarchive \
+              -exportPath build/export-testflight \
+              -exportOptionsPlist build/ExportOptions-TestFlight.plist \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$APPLE_KEY_ID" \
+              -authenticationKeyIssuerID "$APPLE_ISSUER_ID"
+          fi
+          IPA="$(find build/export-testflight -maxdepth 2 -name '*.ipa' | head -1)"
+          test -n "$IPA"
+          ls -lh "$IPA"
+          shasum -a 256 "$IPA" | tee build/MiroFish-testflight.sha256
+          echo "Uploading $IPA to App Store Connect / TestFlight..."
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$APPLE_KEY_ID" --apiIssuer "$APPLE_ISSUER_ID" --verbose
+          echo "Upload complete. Build $BUILD_NUMBER ($MARKETING_VERSION) will appear in App Store Connect -> TestFlight after Apple finishes processing."
+
+      - name: Upload signed TestFlight IPA artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirofish-testflight-ipa
+          path: |
+            build/export-testflight/*.ipa
+            build/MiroFish-testflight.sha256
+          if-no-files-found: ignore
+          retention-days: 30
