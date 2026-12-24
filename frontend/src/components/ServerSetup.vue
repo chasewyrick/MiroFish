@@ -1,17 +1,34 @@
 <template>
   <div :class="mode === 'gate' ? 'server-gate' : 'server-modal-backdrop'" @click.self="mode === 'modal' && emit('close')">
     <div :class="mode === 'gate' ? 'server-gate-card' : 'server-modal-card'" role="dialog" aria-modal="true" aria-labelledby="server-setup-title">
-      <template v-if="mode === 'gate'">
+      <!-- Auto-discovery in progress (first launch) -->
+      <template v-if="checking">
+        <div class="gate-logo-tile">
+          <img src="../assets/logo/MiroFish_logo_compressed.jpeg" alt="MiroFish" class="gate-logo" />
+        </div>
+        <div class="server-eyebrow">MIROFISH MOBILE / AUTO-DISCOVERY</div>
+        <h1 id="server-setup-title" class="server-title">Looking for your MiroFish server…</h1>
+        <p class="server-desc">
+          Make sure the MiroFish desktop app is running on your PC and that this iPhone is on
+          the same Wi-Fi (or Tailscale). This usually takes only a few seconds.
+        </p>
+        <div class="server-searching" role="status" aria-live="polite">
+          <span class="server-spinner" aria-hidden="true"></span>
+          <span>Searching {{ candidatesText }}…</span>
+        </div>
+      </template>
+
+      <template v-else-if="mode === 'gate'">
         <div class="gate-logo-tile">
           <img src="../assets/logo/MiroFish_logo_compressed.jpeg" alt="MiroFish" class="gate-logo" />
         </div>
         <div class="server-eyebrow">MIROFISH MOBILE / CONNECT</div>
         <h1 id="server-setup-title" class="server-title">Connect to your MiroFish server</h1>
         <p class="server-desc">
-          MiroFish's AI backend runs on your PC, Mac or Linux server. Enter that server's
-          address to continue. Using the desktop app on the same Wi-Fi? Open its
-          <strong>Settings → Mobile access</strong>, turn on LAN connections, then enter the
-          address shown there (for example <code>http://192.168.1.20:5001</code>).
+          MiroFish's AI backend runs on your PC, Mac or Linux server. The app finds it
+          automatically when both are on the same Wi-Fi. You can also enter the address by
+          hand — the desktop app shows it under <strong>Settings → Mobile access</strong>
+          (for example <code>http://192.168.1.20:5001</code>).
         </p>
       </template>
 
@@ -28,43 +45,69 @@
         </p>
       </template>
 
-      <form class="server-form" novalidate @submit.prevent="connect">
-        <label for="mirofish-server-url" class="server-label">Server URL</label>
-        <input
-          id="mirofish-server-url"
-          ref="inputEl"
-          v-model.trim="url"
-          class="server-input"
-          type="url"
-          inputmode="url"
-          autocomplete="off"
-          autocapitalize="off"
-          autocorrect="off"
-          spellcheck="false"
-          placeholder="http://192.168.1.20:5001"
-          :disabled="busy"
-        />
-        <p v-if="error" class="server-error" role="alert">{{ error }}</p>
-        <div class="server-actions">
-          <button type="submit" class="server-primary" :disabled="busy">
-            {{ busy ? 'Testing connection…' : mode === 'gate' ? 'Connect' : 'Save & reload' }}
+      <template v-if="!checking">
+        <form class="server-form" novalidate @submit.prevent="connect">
+          <label for="mirofish-server-url" class="server-label">Server URL</label>
+          <input
+            id="mirofish-server-url"
+            ref="inputEl"
+            v-model.trim="url"
+            class="server-input"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="http://pcpersonal.local:5001"
+            :disabled="busy"
+          />
+          <p v-if="error" class="server-error" role="alert">{{ error }}</p>
+          <div class="server-actions">
+            <button type="submit" class="server-primary" :disabled="busy">
+              {{ busy ? busyLabel : mode === 'gate' ? 'Connect' : 'Save & reload' }}
+            </button>
+            <button
+              v-if="mode === 'gate'"
+              type="button"
+              class="server-secondary"
+              :disabled="busy"
+              @click="autoDetect"
+            >
+              Auto-detect
+            </button>
+            <button
+              v-if="mode === 'modal'"
+              type="button"
+              class="server-secondary"
+              :disabled="busy"
+              @click="emit('close')"
+            >
+              Cancel
+            </button>
+          </div>
+          <button
+            v-if="mode === 'modal'"
+            type="button"
+            class="server-link-btn"
+            :disabled="busy"
+            @click="autoDetect"
+          >
+            Find my server automatically
           </button>
-          <button v-if="mode === 'modal'" type="button" class="server-secondary" :disabled="busy" @click="emit('close')">
-            Cancel
-          </button>
-        </div>
-      </form>
+        </form>
 
-      <p v-if="mode === 'gate'" class="server-footnote">
-        No server running yet? Install the MiroFish desktop app on your computer — it
-        starts the backend for you — and enable Mobile access in its Settings. You can
-        change the server later from the server button inside the app.
-      </p>
-      <p v-else class="server-footnote">
-        Use the address shown in the desktop app under Settings → Mobile access when you
-        are on the same Wi-Fi, or a public HTTPS address if you expose MiroFish through a
-        reverse proxy.
-      </p>
+        <p v-if="mode === 'gate'" class="server-footnote">
+          No server running yet? Install the MiroFish desktop app on your computer — it
+          starts the backend for you — and turn on Mobile access in its Settings. You can
+          change the server later from the server button inside the app.
+        </p>
+        <p v-else class="server-footnote">
+          Use the address shown in the desktop app under Settings → Mobile access when you
+          are on the same Wi-Fi, or a public HTTPS address if you expose MiroFish through a
+          reverse proxy.
+        </p>
+      </template>
     </div>
   </div>
 </template>
@@ -74,7 +117,9 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   applyAppViewport,
   applyFormViewport,
+  discoverServer,
   getApiBase,
+  getServerCandidates,
   normalizeServerUrl,
   setApiBase,
   testServer
@@ -87,11 +132,44 @@ const props = defineProps({
 })
 const emit = defineEmits(['connected', 'close'])
 
+const candidates = getServerCandidates()
+const candidatesText = candidates
+  .map((c) => c.replace(/^https?:\/\//, ''))
+  .slice(0, 3)
+  .join(', ')
 const currentBase = getApiBase()
-const url = ref(currentBase)
+const url = ref(currentBase || '')
 const busy = ref(false)
+const busyLabel = ref('Testing connection…')
+const checking = ref(false)
 const error = ref('')
 const inputEl = ref(null)
+
+async function autoDetect() {
+  if (busy.value) return
+  error.value = ''
+  const gate = props.mode === 'gate'
+  if (gate) checking.value = true
+  busy.value = true
+  busyLabel.value = gate ? 'Searching…' : 'Searching…'
+  const found = await discoverServer(3200)
+  if (found) {
+    setApiBase(found)
+    emit('connected', found)
+    // Reload into the app with the newly discovered server (and viewport).
+    window.location.reload()
+    return
+  }
+  checking.value = false
+  busy.value = false
+  busyLabel.value = 'Testing connection…'
+  if (!url.value) url.value = candidates[0] || ''
+  error.value =
+    "No MiroFish server answered automatically. Make sure the desktop app is running on your PC and this iPhone is on the same Wi-Fi, then tap Auto-detect again — or enter the address shown in the desktop app under Settings → Mobile access."
+  nextTick(() => {
+    if (inputEl.value) inputEl.value.focus()
+  })
+}
 
 async function connect() {
   error.value = ''
@@ -103,6 +181,7 @@ async function connect() {
     return
   }
   busy.value = true
+  busyLabel.value = 'Testing connection…'
   try {
     await testServer(base)
     setApiBase(base)
@@ -111,7 +190,6 @@ async function connect() {
     window.location.reload()
   } catch (e) {
     error.value = `${e.message}. Make sure MiroFish is running and reachable at ${base}.`
-  } finally {
     busy.value = false
   }
 }
@@ -119,9 +197,14 @@ async function connect() {
 onMounted(() => {
   // Use a phone-sized layout for the form itself.
   applyFormViewport()
-  nextTick(() => {
-    if (inputEl.value && props.mode === 'gate') inputEl.value.focus()
-  })
+  if (props.mode === 'gate' && !currentBase) {
+    // First launch: find the PC's MiroFish server without asking the user.
+    autoDetect()
+  } else {
+    nextTick(() => {
+      if (inputEl.value && props.mode === 'gate') inputEl.value.focus()
+    })
+  }
 })
 
 onBeforeUnmount(() => {
@@ -204,6 +287,11 @@ onBeforeUnmount(() => {
   color: #b5b5b5;
 }
 
+.server-desc strong {
+  color: #e8e8e8;
+  font-weight: 600;
+}
+
 .server-desc code,
 .server-current code,
 .server-footnote code {
@@ -214,6 +302,38 @@ onBeforeUnmount(() => {
   border-radius: 5px;
   padding: 2px 6px;
   word-break: break-all;
+}
+
+.server-searching {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #151515;
+  border: 1px solid #262626;
+  color: #cfcfcf;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.server-spinner {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 2px solid #333333;
+  border-top-color: #ff4500;
+  animation: server-spin 0.8s linear infinite;
+}
+
+@keyframes server-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .server-form {
@@ -266,6 +386,7 @@ onBeforeUnmount(() => {
 
 .server-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 8px;
 }
@@ -274,7 +395,7 @@ onBeforeUnmount(() => {
 .server-secondary {
   height: 48px;
   border-radius: 10px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
@@ -283,7 +404,7 @@ onBeforeUnmount(() => {
 }
 
 .server-primary {
-  flex: 1;
+  flex: 1 1 160px;
   background: #ff4500;
   color: #ffffff;
 }
@@ -294,10 +415,35 @@ onBeforeUnmount(() => {
 }
 
 .server-secondary {
-  padding: 0 18px;
+  flex: 0 1 auto;
+  padding: 0 16px;
   background: transparent;
   border-color: #3a3a3a;
   color: #d0d0d0;
+}
+
+.server-secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.server-link-btn {
+  align-self: center;
+  margin-top: 2px;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  color: #ff8a5c;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.server-link-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .server-footnote {

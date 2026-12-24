@@ -69,6 +69,79 @@ export function getApiBase() {
 
 export function setApiBase(base) {
   window.localStorage.setItem(API_BASE_STORAGE_KEY, base)
+  rememberServer(base)
+}
+
+// ---------------------------------------------------------------------------
+// Automatic server discovery (native shell)
+// ---------------------------------------------------------------------------
+//
+// The native app probes these candidate servers in parallel on launch and
+// uses the first one that answers GET /health with {"status":"ok"}:
+//   1. http://pcpersonal.local:5001  - this PC's mDNS/Bonjour name (survives DHCP changes on the same LAN)
+//   2. http://192.168.0.162:5001     - this PC's Wi-Fi address
+//   3. http://192.168.1.114:5001     - this PC's Ethernet address
+//   4. http://100.108.91.0:5001      - this PC's Tailscale address (works from anywhere with Tailscale)
+// Previously working servers are remembered first. Override the built-in list
+// at build time with VITE_MIROFISH_SERVER_CANDIDATES="http://host1:5001,http://host2:5001".
+const HISTORY_KEY = 'mirofish_api_base_history'
+const BUILTIN_SERVER_CANDIDATES = [
+  'http://pcpersonal.local:5001',
+  'http://192.168.0.162:5001',
+  'http://192.168.1.114:5001',
+  'http://100.108.91.0:5001'
+]
+
+export function getServerCandidates() {
+  const envList = String(import.meta.env.VITE_MIROFISH_SERVER_CANDIDATES || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const builtin = envList.length ? envList : BUILTIN_SERVER_CANDIDATES
+  let history = []
+  try {
+    history = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]')
+  } catch (e) {
+    history = []
+  }
+  if (!Array.isArray(history)) history = []
+  const all = [...history, ...builtin].map((s) => String(s).trim().replace(/\/+$/, '')).filter(Boolean)
+  return [...new Set(all)]
+}
+
+export function rememberServer(base) {
+  try {
+    let history = []
+    try {
+      history = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]')
+    } catch (e) {
+      history = []
+    }
+    if (!Array.isArray(history)) history = []
+    const clean = String(base).replace(/\/+$/, '')
+    const next = [clean, ...history.filter((x) => x !== clean)].slice(0, 8)
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+  } catch (e) {
+    // storage can be unavailable in some embedded contexts
+  }
+}
+
+/**
+ * Probe every known candidate in parallel and resolve with the first server
+ * that identifies itself as MiroFish, or '' when none answers in time.
+ */
+export async function discoverServer(timeoutMs = 3200) {
+  const candidates = getServerCandidates()
+  if (!candidates.length || typeof Promise.any !== 'function') return ''
+  const probes = candidates.map(async (base) => {
+    await testServer(base, timeoutMs)
+    return base
+  })
+  try {
+    return await Promise.any(probes)
+  } catch (e) {
+    return ''
+  }
 }
 
 /**

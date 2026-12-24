@@ -198,6 +198,33 @@ automatically (up to 10 attempts). Real build failures are never retried.
 4. Tap the round **server** button (bottom-right) at any time to change the server or
    reconnect.
 
+### Automatic server discovery
+
+On first launch the iOS app no longer requires you to type an address: it probes its known
+candidate servers in parallel (each must answer `GET /health` with `{"status":"ok"}`) and
+connects to the first one that responds:
+
+| Candidate | What it is |
+| --- | --- |
+| `http://pcpersonal.local:5001` | The PC's mDNS/Bonjour name — survives DHCP changes while on the same LAN |
+| `http://192.168.0.162:5001` | The PC's Wi-Fi address |
+| `http://192.168.1.114:5001` | The PC's Ethernet address |
+| `http://100.108.91.0:5001` | The PC's Tailscale address (works from anywhere on Tailscale) |
+
+While searching, the screen shows "Looking for your MiroFish server…". If nothing answers,
+the manual form appears pre-filled with the first candidate and an **Auto-detect** button to
+try again. The server dialog (round button) also has **Find my server automatically**.
+
+The list lives in `BUILTIN_SERVER_CANDIDATES` in `frontend/src/utils/native.js`; override it
+at build time with `VITE_MIROFISH_SERVER_CANDIDATES="http://host1:5001,http://host2:5001"`.
+Every server that worked is remembered (most recent first). On later launches, if the
+saved server stops answering, the app automatically tries the candidates again and switches
+to whichever one responds.
+
+On the PC side, the desktop app stores `MIROFISH_LAN_MODE=1` (Mobile access) in
+`%APPDATA%\MiroFish\.env`, so it always listens on port 5001 as soon as it starts (and it
+can be launched automatically at login via the Startup folder shortcut `MiroFish.lnk`).
+
 ### Server URL tips
 
 - Use the computer's LAN IPv4 address, e.g. `http://192.168.1.20:5001` (not `localhost` —

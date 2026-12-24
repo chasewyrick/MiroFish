@@ -23,14 +23,30 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import ServerSetup from './components/ServerSetup.vue'
-import { getApiBase, isNativeShell } from './utils/native'
+import { discoverServer, getApiBase, isNativeShell, setApiBase, testServer } from './utils/native'
 
 // 使用 Vue Router 来管理页面
 const native = isNativeShell()
 const needsServer = native && !getApiBase()
 const showServerSettings = ref(false)
+
+// 原生壳：如果之前保存的服务器地址已失效（例如电脑换了 IP），自动在后台探测其它已知地址并切换
+onMounted(async () => {
+  if (!native || needsServer) return
+  const current = getApiBase()
+  if (!current) return
+  try {
+    await testServer(current, 3500)
+  } catch (e) {
+    const found = await discoverServer(2800)
+    if (found && found !== current) {
+      setApiBase(found)
+      window.location.reload()
+    }
+  }
+})
 </script>
 
 <style>
