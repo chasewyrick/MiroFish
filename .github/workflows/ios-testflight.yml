@@ -31,7 +31,7 @@ jobs:
       APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
       APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
       MARKETING_VERSION: ${{ inputs.marketing_version || '1.0' }}
-      BUNDLE_ID: com.mirofish.app
+      BUNDLE_ID: com.chasewyrick.mirofish
     steps:
       - name: Check out project
         uses: actions/checkout@v4

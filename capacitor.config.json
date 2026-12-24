@@ -1,5 +1,5 @@
 {
-  "appId": "com.mirofish.app",
+  "appId": "com.chasewyrick.mirofish",
   "appName": "MiroFish",
   "webDir": "frontend/dist",
   "server": {

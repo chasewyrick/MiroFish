@@ -19,7 +19,7 @@ over HTTP(S).
 ## 1. What is in the repo
 
 ```
-capacitor.config.json                   Capacitor config: appId com.mirofish.app, webDir frontend/dist
+capacitor.config.json                   Capacitor config: appId com.chasewyrick.mirofish, webDir frontend/dist
 ios/
   App/
     App.xcodeproj/                      Xcode project (SPM based, no CocoaPods needed)
@@ -36,7 +36,7 @@ ios/
 
 The iOS platform was generated with `npx cap add ios` and then customised:
 
-- **Bundle ID / name:** `com.mirofish.app`, display name `MiroFish` (from `capacitor.config.json`).
+- **Bundle ID / name:** `com.chasewyrick.mirofish`, display name `MiroFish` (from `capacitor.config.json`). (`com.mirofish.app` was unavailable in the Apple Developer account, so the app uses the `com.chasewyrick.mirofish` bundle ID.)
 - **Deployment target:** iOS 16.0 (Capacitor 9 requirement). Devices: iPhone + iPad.
 - **Icons and splash:** generated from `frontend/public/icon.png`; the launch screen shows
   the MiroFish fish, wordmark and "Swarm Intelligence · Predict Anything".
